@@ -440,7 +440,7 @@ function render(){
   document.body.classList.toggle('ro',!canW);$('#demo').hidden=!demo&&!asU;$('#demo').innerHTML=demo?`<span>Exemplo inventado, nada é salvo.${PID?' Você vê como '+(asU?'jogador.':'gestor.'):''}</span>${PID?`<button data-a="ver">Ver como ${asU?'gestor':'jogador'}</button>`:''}<button data-a="demo-off">Sair do exemplo</button>`:'<span>Você está vendo como um jogador vê.</span><button data-a="ver">Voltar à gestão</button>';
   if(!demo&&status==='login'&&$('#lg'))return;const ready=demo||status==='on'&&pOn&&!(semDono&&!Object.keys(S.config).length)&&(!PID||got.size===need&&S.config[PID]);$('#brand').innerHTML=PID?E(cfg().nome||'Pelada')+ic('<path d="M5 9l7 7 7-7"/>'):'Resenha FC';$('#eu').hidden=!demo&&!lgd;$('#gear').hidden=!PID||!ready;$('#nav').hidden=!PID;
   $('#nav').innerHTML=NAV.map(([k,n,p])=>`<a href="#p-${PID}-${k}" ${k===V?'aria-current="page"':''}>${ic(p)}${n}</a>`).join('');
-  $('#app').innerHTML=ready?({lista:vLista,campo:vCampo,jogos:vJogos,elenco:vElenco,caixa:vCaixa,ranking:vRank})[V]():!lgd&&status==='login'?vLogin():status==='cfg'?vCfg():lgd&&semDono&&pOn&&!PID?vDono():`<section class="pitch"><div class="area"></div><div class="mid"><h1>${status==='load'||!pOn||S.config[PID]?'Aquecendo…':status==='on'&&pOn?'Você não está nesta pelada':'Portão fechado'}</h1><p>${status==='load'||!pOn||S.config[PID]?'Buscando os dados da pelada.':status==='on'&&pOn?'Peça o convite a quem organiza. Toque no nome lá em cima para ver as suas.':'Não consegui abrir os dados. Verifique a internet e abra de novo.'}</p>${btn('demo','','Ver um exemplo','go',0)}</div></section>`;
+  $('#app').innerHTML=ready?({lista:vLista,campo:vCampo,jogos:vJogos,elenco:vElenco,caixa:vCaixa,ranking:vRank})[V]():!lgd&&status==='login'?vLogin():status==='cfg'?vCfg():lgd&&semDono&&pOn&&!PID?vDono():`<section class="pitch"><div class="area"></div><div class="mid"><h1>${status==='load'||!pOn||S.config[PID]?'Aquecendo…':status==='on'&&pOn?'Você não está nesta pelada':'Portão fechado'}</h1><p>${status==='load'||!pOn||S.config[PID]?'Buscando os dados da pelada.':status==='on'&&pOn?'Peça o convite a quem organiza. Toque no nome lá em cima para ver as suas.':'Não consegui abrir os dados. Verifique a internet e abra de novo.'+(ERR?' (código: '+E(ERR)+')':'')}</p>${btn('demo','','Ver um exemplo','go',0)}</div></section>`;
   if(D&&DL[D.n]?.(D.arg)?.live)open(D.n,D.arg);
   if(fa){const e=[...(inD?$('#dlg'):document).querySelectorAll('[data-a]')].find(e=>e.dataset.a===fa&&e.dataset.i===fi);e?.focus({preventScroll:true})}}
 
@@ -454,7 +454,7 @@ function mk(){const o=empty(),N='Canela Fina,Paredão,Tio Zé,Foguinho,Batoré,M
   o.punish.p1={pid:'d7',motivo:'Faltou sem avisar',jogos:0,data:hoje()};o.fines.p1={pid:'d7',valor:20,pago:false};return o}
 
 /* ---------- conta ---------- */
-let LM='entrar',usr={},pwa=null,auth,fs,gs=[],known={};
+let ERR='',LM='entrar',usr={},pwa=null,auth,fs,gs=[],known={};
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pwa=e});
 const pitch=h=>`<section class="pitch"><div class="mid hero" style="padding-bottom:60px">${h}</div></section>`;
 let conv=null;try{conv=JSON.parse(localStorage.getItem('convite'))}catch{}
@@ -484,9 +484,9 @@ async function entrarConvite(){const[p,c]=conv;conv=null;try{localStorage.remove
   try{const r=fs.doc('peladas/'+p+'/membros/'+gid);if(!(await r.get()).exists)await r.set({nome:usr.nome||'Jogador',papel:'jogador',codigo:c});
     await fs.doc('usuarios/'+gid).set({peladas:{[p]:true}},{merge:true});const k=known[p];if(k&&!papel[p]){delete known[p]}acompanha(p);hop(p,'campo');fx('Convocado!','Bem-vindo à pelada')}
   catch(e){toast(e.code==='permission-denied'?'Este convite não vale mais. Peça um novo.':'Não consegui entrar agora. Abra o link de novo.')}}
-function entrou(u){gid=u.uid;lgd=true;status='on';usr={nome:usr.nome||u.displayName||''};const t=slow(),cl=()=>{clearTimeout(t);$('#note').textContent=''},er=()=>{clearTimeout(t);status='off';render()};let ini=0,uS=0;
-  gs.push(db.doc('app/dono').onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;semDono=!s.exists;own=s.exists&&s.data().uid===gid;if(ini&&!own)return render();
-    if(own&&ini!==2){ini=2;const g=(c,f)=>gs.push(db.collection(GLB[c]).onSnapshot(s=>{live[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(s.docs.length||!s.metadata.fromCache||!navigator.onLine){cl();f?.()}up()},er));g('config',()=>{pOn=true;if(conv)entrarConvite()});g('res')}
+function entrou(u){gid=u.uid;lgd=true;status='on';usr={nome:usr.nome||u.displayName||''};const t=slow(),cl=()=>{clearTimeout(t);$('#note').textContent=''},er=x=>{clearTimeout(t);status='off';ERR=x?.code||'';render()};let ini=0,uS=0;
+  gs.push(db.doc('app/dono').onSnapshot(s=>{if(s.metadata.hasPendingWrites||!s.exists&&s.metadata.fromCache)return;semDono=!s.exists;own=s.exists&&s.data().uid===gid;if(ini&&!own)return render();
+    if(own&&ini!==2){ini=2;const g=(c,f,n=0)=>gs.push(db.collection(GLB[c]).onSnapshot(s=>{live[c]=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(s.docs.length||!s.metadata.fromCache||!navigator.onLine){cl();f?.()}up()},x=>n<5?setTimeout(()=>g(c,f,n+1),1000):er(x)));g('config',()=>{pOn=true;if(conv)entrarConvite()});g('res')}
     if(uS)return up();uS=1;ini=ini||1;
     gs.push(db.doc('usuarios/'+gid).onSnapshot(s=>{if(!s.exists&&s.metadata.fromCache)return;cl();const d=s.exists?s.data():{};if(!s.exists)db.doc('usuarios/'+gid).set({nome:usr.nome});usr={nome:d.nome||usr.nome,ok:1};if(!own)for(const p in d.peladas||{})acompanha(p);prontas()},er));up()},er))}
 function start(){build();route();const c=window.FIREBASE;if(!c?.apiKey||!window.firebase){status=c?.apiKey?'off':'cfg';render();return}
